@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <title>KCP Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
+</head>
+
+<body class="bg-gray-900 text-white">
+  <div class="container mx-auto p-6">
+    <h1 class="text-3xl font-bold text-center mb-6 text-white">KCP DASHBOARD</h1>
+
+    <!-- กล่องแสดงค่าล่าสุด -->
+    <div id="latest-cards" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-4 mb-8">
+      <div id="water-card" class="bg-red-500 text-white rounded-lg shadow p-4 text-center transition-colors duration-500">
+        <h2 class="text-lg font-semibold">Temp Water (°C)</h2>
+        <p id="latest-water" class="text-3xl font-bold mt-2">--</p>
+      </div>
+      <div class="bg-yellow-400 text-gray-900 rounded-lg shadow p-4 text-center">
+        <h2 class="text-lg font-semibold">Temp Outside (°C)</h2>
+        <p id="latest-outside" class="text-3xl font-bold mt-2">--</p>
+      </div>
+      <div class="bg-blue-500 text-white rounded-lg shadow p-4 text-center">
+        <h2 class="text-lg font-semibold">TDS (ppm)</h2>
+        <p id="latest-tds" class="text-3xl font-bold mt-2">--</p>
+      </div>
+      <div class="bg-green-500 text-white rounded-lg shadow p-4 text-center">
+        <h2 class="text-lg font-semibold">Humidity (%)</h2>
+        <p id="latest-humidity" class="text-3xl font-bold mt-2">--</p>
+      </div>
+      <div id="motor-card" class="bg-red-600 text-white rounded-lg shadow p-4 text-center transition-colors duration-500">
+        <h2 class="text-lg font-semibold">Motor Status</h2>
+        <p id="motor-status" class="text-3xl font-bold mt-2">OFF</p>
+      </div>
+    </div>
+
+    <div class="overflow-x-auto bg-gray-800 shadow rounded-lg mb-6">
+      <table class="min-w-full divide-y divide-gray-700" id="data-table">
+        <thead class="bg-gray-700">
+          <tr>
+            <th class="px-4 py-2 text-left text-xs font-medium uppercase tracking-wider text-gray-300">วัน</th>
+            <th class="px-4 py-2 text-left text-xs font-medium uppercase tracking-wider text-gray-300">เวลา</th>
+            <th class="px-4 py-2 text-left text-xs font-medium uppercase tracking-wider text-gray-300">Temp_Water</th>
+            <th class="px-4 py-2 text-left text-xs font-medium uppercase tracking-wider text-gray-300">TDS</th>
+            <th class="px-4 py-2 text-left text-xs font-medium uppercase tracking-wider text-gray-300">Temp_Outside</th>
+            <th class="px-4 py-2 text-left text-xs font-medium uppercase tracking-wider text-gray-300">Humidity</th>
+          </tr>
+        </thead>
+        <tbody id="table-body" class="bg-gray-900 divide-y divide-gray-700"></tbody>
+      </table>
+    </div>
+
+    <div class="grid grid-cols-1 gap-6">
+      <div class="bg-gray-800 p-4 shadow rounded-lg">
+        <div id="chart_temp_div" class="w-full h-96"></div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="bg-gray-800 p-4 shadow rounded-lg">
+          <div id="chart_tds_div" class="w-full h-96"></div>
+        </div>
+        <div class="bg-gray-800 p-4 shadow rounded-lg">
+          <div id="chart_humidity_div" class="w-full h-96"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const url = "https://script.google.com/macros/s/AKfycbxW-ITyqbf-PU0IXpZRfY-pURre7t-RaSzWlUmBQYhbcjxbHFBpRb-1Be2pgCKpBp8Qmw/exec";
+    google.charts.load('current', {'packages':['corechart']});
+
+    function updateTable(data) {
+      const tableBody = document.getElementById('table-body');
+      tableBody.innerHTML = '';
+      const last10 = data.slice(-10);
+      last10.forEach(row => {
+        const tr = document.createElement('tr');
+        row.forEach(cell => {
+          const td = document.createElement('td');
+          td.className = "px-4 py-2 whitespace-nowrap text-sm text-gray-300";
+          td.textContent = cell;
+          tr.appendChild(td);
+        });
+        tableBody.appendChild(tr);
+      });
+    }
+
+    function updateLatestCards(latest) {
+      const waterCard = document.getElementById('water-card');
+      const motorCard = document.getElementById('motor-card');
+      const motorStatus = document.getElementById('motor-status');
+
+      document.getElementById('latest-water').textContent = latest.waterTemp.toFixed(1);
+      document.getElementById('latest-outside').textContent = latest.ambientTemp.toFixed(1);
+      document.getElementById('latest-tds').textContent = latest.tds.toFixed(0);
+      document.getElementById('latest-humidity').textContent = latest.humidity.toFixed(1);
+
+      if (latest.waterTemp >= 27) {
+        // waterCard.classList.remove('bg-red-500');
+        // waterCard.classList.add('bg-green-500');
+        motorCard.classList.remove('bg-red-600');
+        motorCard.classList.add('bg-green-600');
+        motorStatus.textContent = "ON";
+      } else {
+        // waterCard.classList.remove('bg-green-500');
+        // waterCard.classList.add('bg-red-500');
+        motorCard.classList.remove('bg-green-600');
+        motorCard.classList.add('bg-red-600');
+        motorStatus.textContent = "OFF";
+      }
+    }
+
+    function drawTempChart(data) {
+      const chartData = new google.visualization.DataTable();
+      chartData.addColumn('string', 'วัน เวลา');
+      chartData.addColumn('number', 'Temp_Water');
+      chartData.addColumn('number', 'Temp_Outside');
+
+      data.slice(-10).forEach(row => {
+        chartData.addRow([`${row[0]} ${row[1]}`, parseFloat(row[2])||0, parseFloat(row[4])||0]);
+      });
+
+      const options = {
+        title: 'Temperature Data',
+        legend: { position: 'bottom', textStyle: {color: 'white'} },
+        backgroundColor: '#1f2937',
+        titleTextStyle: { color: 'white' },
+        hAxis: { textStyle: {color: 'white'} },
+        vAxis: { textStyle: {color: 'white'} },
+        colors: ['#fb923c', '#facc15'],
+      };
+
+      const chart = new google.visualization.LineChart(document.getElementById('chart_temp_div'));
+      chart.draw(chartData, options);
+    }
+
+    function drawTDSChart(data) {
+      const chartData = new google.visualization.DataTable();
+      chartData.addColumn('string', 'วัน เวลา');
+      chartData.addColumn('number', 'TDS');
+
+      data.slice(-15).forEach(row => {
+        chartData.addRow([`${row[0]} ${row[1]}`, parseFloat(row[3])||0]);
+      });
+
+      const options = {
+        title: 'TDS Data',
+        legend: { position: 'bottom', textStyle: {color: 'white'} },
+        backgroundColor: '#1f2937',
+        titleTextStyle: { color: 'white' },
+        hAxis: { textStyle: {color: 'white'} },
+        vAxis: { textStyle: {color: 'white'} },
+        colors: ['#3b82f6'],
+      };
+
+      const chart = new google.visualization.LineChart(document.getElementById('chart_tds_div'));
+      chart.draw(chartData, options);
+    }
+
+    function drawHumidityChart(data) {
+      const chartData = new google.visualization.DataTable();
+      chartData.addColumn('string', 'วัน เวลา');
+      chartData.addColumn('number', 'Humidity');
+
+      data.slice(-15).forEach(row => {
+        chartData.addRow([`${row[0]} ${row[1]}`, parseFloat(row[5])||0]);
+      });
+
+      const options = {
+        title: 'Humidity Data',
+        legend: { position: 'bottom', textStyle: {color: 'white'} },
+        backgroundColor: '#1f2937',
+        titleTextStyle: { color: 'white' },
+        hAxis: { textStyle: {color: 'white'} },
+        vAxis: { textStyle: {color: 'white'} },
+        colors: ['#22c55e'],
+      };
+
+      const chart = new google.visualization.LineChart(document.getElementById('chart_humidity_div'));
+      chart.draw(chartData, options);
+    }
+
+    async function fetchData() {
+      try {
+        const response = await fetch(url);
+        const jsonData = await response.json();
+
+        const data = jsonData.data.map(item => {
+          const date = new Date(item.timestamp);
+          const day = date.toLocaleDateString('th-TH');
+          const time = date.toLocaleTimeString('th-TH');
+          return [
+            day,
+            time,
+            parseFloat(item.temp) || parseFloat(item.waterTemp) || 0,
+            parseFloat(item.tds) || 0,
+            parseFloat(item.ambientTemp) || 0,
+            parseFloat(item.humidity) || 0
+          ];
+        });
+
+        updateTable(data);
+
+        const latest = {
+          waterTemp: data[data.length - 1][2],
+          tds: data[data.length - 1][3],
+          ambientTemp: data[data.length - 1][4],
+          humidity: data[data.length - 1][5]
+        };
+
+        updateLatestCards(latest);
+
+        google.charts.setOnLoadCallback(() => {
+          drawTempChart(data);
+          drawTDSChart(data);
+          drawHumidityChart(data);
+        });
+
+      } catch (error) {
+        console.error("Error fetching data:", error);
+      }
+    }
+
+    fetchData();
+    setInterval(fetchData, 5000);
+  </script>
+</body>
+</html>

@@ -1,0 +1,32 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kcp-dashboard
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: kcp-dashboard
+  template:
+    metadata:
+      labels:
+        app: kcp-dashboard
+    spec:
+      containers:
+      - name: kcp-dashboard
+        image: kcp-dashboard:v1
+        ports:
+        - containerPort: 80
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: kcp-dashboard-service
+spec:
+  selector:
+    app: kcp-dashboard
+  ports:
+  - protocol: TCP
+    port: 80
+    targetPort: 80
+  type: LoadBalancer
