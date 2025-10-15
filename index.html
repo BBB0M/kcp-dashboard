@@ -35,6 +35,7 @@
       </div>
     </div>
 
+    <!-- ตารางข้อมูล -->
     <div class="overflow-x-auto bg-gray-800 shadow rounded-lg mb-6">
       <table class="min-w-full divide-y divide-gray-700" id="data-table">
         <thead class="bg-gray-700">
@@ -51,18 +52,18 @@
       </table>
     </div>
 
+    <!-- กราฟเรียงแนวตั้ง -->
     <div class="grid grid-cols-1 gap-6">
       <div class="bg-gray-800 p-4 shadow rounded-lg">
         <div id="chart_temp_div" class="w-full h-96"></div>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div class="bg-gray-800 p-4 shadow rounded-lg">
-          <div id="chart_tds_div" class="w-full h-96"></div>
-        </div>
-        <div class="bg-gray-800 p-4 shadow rounded-lg">
-          <div id="chart_humidity_div" class="w-full h-96"></div>
-        </div>
+      <div class="bg-gray-800 p-4 shadow rounded-lg">
+        <div id="chart_tds_div" class="w-full h-96"></div>
+      </div>
+
+      <div class="bg-gray-800 p-4 shadow rounded-lg">
+        <div id="chart_humidity_div" class="w-full h-96"></div>
       </div>
     </div>
   </div>
@@ -98,14 +99,10 @@
       document.getElementById('latest-humidity').textContent = latest.humidity.toFixed(1);
 
       if (latest.waterTemp >= 27) {
-        // waterCard.classList.remove('bg-red-500');
-        // waterCard.classList.add('bg-green-500');
         motorCard.classList.remove('bg-red-600');
         motorCard.classList.add('bg-green-600');
         motorStatus.textContent = "ON";
       } else {
-        // waterCard.classList.remove('bg-green-500');
-        // waterCard.classList.add('bg-red-500');
         motorCard.classList.remove('bg-green-600');
         motorCard.classList.add('bg-red-600');
         motorStatus.textContent = "OFF";
@@ -141,7 +138,7 @@
       chartData.addColumn('string', 'วัน เวลา');
       chartData.addColumn('number', 'TDS');
 
-      data.slice(-15).forEach(row => {
+      data.slice(-10).forEach(row => {
         chartData.addRow([`${row[0]} ${row[1]}`, parseFloat(row[3])||0]);
       });
 
@@ -164,7 +161,7 @@
       chartData.addColumn('string', 'วัน เวลา');
       chartData.addColumn('number', 'Humidity');
 
-      data.slice(-15).forEach(row => {
+      data.slice(-10).forEach(row => {
         chartData.addRow([`${row[0]} ${row[1]}`, parseFloat(row[5])||0]);
       });
 
